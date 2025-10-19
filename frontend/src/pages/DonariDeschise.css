@@ -78,6 +78,33 @@ li:last-child {
   border-bottom: none;
 }
 
+.donation-status {
+  color: #2c3e50;
+  font-size: 0.9rem;
+  margin-left: 5px;
+  font-weight: 500;
+}
+
+.donation-buttons {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.quantity-select {
+  padding: 5px 8px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  background-color: white;
+  font-size: 14px;
+  min-width: 80px;
+}
+
+.quantity-select:disabled {
+  background-color: #f8f9fa;
+  cursor: not-allowed;
+}
+
 .donate-item-btn {
   background-color: #27ae60;
   color: white;
@@ -95,6 +122,7 @@ li:last-child {
 .donate-item-btn:disabled {
   background-color: #95a5a6;
   cursor: not-allowed;
+  opacity: 0.6;
 }
 
 .donated-badge {

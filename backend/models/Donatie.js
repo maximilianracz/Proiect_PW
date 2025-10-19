@@ -21,6 +21,7 @@ const donatieSchema = new mongoose.Schema({
       tip: String,
       marime: String,
       cantitate: Number,
+      cantitateDonata: { type: Number, default: 0 },
       imagine: {
         data: Buffer,
         contentType: String
@@ -31,6 +32,14 @@ const donatieSchema = new mongoose.Schema({
         ref: "User",
         default: null,
       },
+      donatii: [{
+        cantitate: Number,
+        donatedBy: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: "User"
+        },
+        dataDonatie: { type: Date, default: Date.now }
+      }]
     },
   ],
   status: {

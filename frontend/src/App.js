@@ -5,6 +5,7 @@ import Home from "./pages/Home";
 import Meniu from "./pages/Meniu";
 import Harta from "./pages/Harta";
 import AdaugaCerere from "./pages/AdaugaCerere";
+import EditeazaCerere from "./pages/EditeazaCerere";
 import TopDonatori from "./pages/TopDonatori";
 import DonariDeschise from "./pages/DonariDeschise";
 import Profil from "./pages/Profil";
@@ -44,6 +45,14 @@ function App() {
           element={
             <ProtectedRoute>
               <AdaugaCerere />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/editeaza-cerere/:id"
+          element={
+            <ProtectedRoute>
+              <EditeazaCerere />
             </ProtectedRoute>
           }
         />

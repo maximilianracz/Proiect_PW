@@ -27,7 +27,16 @@ const DonariDeschise = () => {
     fetchDonatii();
   }, []);
 
-  const handleDonate = async (donatieId, produsIndex) => {
+  const [selectedQuantities, setSelectedQuantities] = useState({});
+
+  const handleQuantityChange = (donatieId, produsIndex, quantity) => {
+    setSelectedQuantities(prev => ({
+      ...prev,
+      [`${donatieId}-${produsIndex}`]: quantity
+    }));
+  };
+
+  const handleDonate = async (donatieId, produsIndex, cantitateDonata = 1) => {
     const user = JSON.parse(localStorage.getItem("user"));
     if (!user) {
       alert("Te rugăm să te autentifici înainte de a dona!");
@@ -40,7 +49,8 @@ const DonariDeschise = () => {
       console.log("Sending donation request:", {
         donatieId,
         produsIndex,
-        userId: user.id
+        userId: user.id,
+        cantitateDonata
       });
 
       const response = await fetch(`http://localhost:5000/donatii/${donatieId}/doneaza`, {
@@ -50,7 +60,8 @@ const DonariDeschise = () => {
         },
         body: JSON.stringify({ 
           userId: user.id,
-          produsIndex: produsIndex
+          produsIndex: produsIndex,
+          cantitateDonata: cantitateDonata
         }),
       });
 
@@ -67,7 +78,8 @@ const DonariDeschise = () => {
             const updatedProduse = [...d.produse];
             updatedProduse[produsIndex] = {
               ...updatedProduse[produsIndex],
-              donat: true
+              cantitateDonata: (updatedProduse[produsIndex].cantitateDonata || 0) + cantitateDonata,
+              donat: data.produsCompletDonat
             };
             
             return {
@@ -87,7 +99,7 @@ const DonariDeschise = () => {
       localStorage.setItem("user", JSON.stringify(updatedUser));
       setUser(updatedUser);
 
-      setFeedback("✅ Produsul a fost donat cu succes!");
+      setFeedback(`✅ ${data.message}`);
     } catch (err) {
       console.error("Eroare:", err);
       setFeedback(`❌ ${err.message}`);
@@ -129,22 +141,65 @@ const DonariDeschise = () => {
               </div>
             )}
             <ul>
-              {donatie.produse.map((produs, i) => (
-                <li key={i}>
-                  🛍️ {produs.tip} - Mărime: {produs.marime} - Cantitate: {produs.cantitate}
-                  {produs.donat ? (
-                    <span className="donated-badge">✓ Donat</span>
-                  ) : (
-                    <button
-                      className="btn primary donate-item-btn"
-                      onClick={() => handleDonate(donatie._id, i)}
-                      disabled={loading[`${donatie._id}-${i}`]}
-                    >
-                      {loading[`${donatie._id}-${i}`] ? "Se procesează..." : "Donează"}
-                    </button>
-                  )}
-                </li>
-              ))}
+              {donatie.produse.map((produs, i) => {
+                // Asigură-te că cantitateDonata este setat corect
+                let cantitateDonata = produs.cantitateDonata;
+                if (cantitateDonata === undefined || cantitateDonata === null) {
+                  cantitateDonata = produs.donat ? produs.cantitate : 0;
+                }
+                
+                const cantitateRamasa = produs.cantitate - cantitateDonata;
+                const isFullyDonated = produs.donat;
+                
+                return (
+                  <li key={i}>
+                    🛍️ {produs.tip} - Mărime: {produs.marime} - Cantitate: {produs.cantitate}
+                    <span className="donation-status">
+                      {isFullyDonated ? (
+                        <> (Donat: {produs.cantitate}, Rămas: 0)</>
+                      ) : cantitateDonata > 0 ? (
+                        <> (Donat: {cantitateDonata}, Rămas: {cantitateRamasa})</>
+                      ) : (
+                        <> (Rămas: {cantitateRamasa})</>
+                      )}
+                    </span>
+                    {isFullyDonated ? (
+                      <span className="donated-badge">✓ Complet donat</span>
+                    ) : cantitateRamasa > 0 ? (
+                      <div className="donation-buttons">
+                        <select 
+                          className="quantity-select"
+                          value={selectedQuantities[`${donatie._id}-${i}`] || ""}
+                          onChange={(e) => handleQuantityChange(donatie._id, i, parseInt(e.target.value) || 0)}
+                          disabled={loading[`${donatie._id}-${i}`]}
+                        >
+                          <option value="">Cantitate...</option>
+                          {Array.from({ length: Math.min(cantitateRamasa, 5) }, (_, idx) => idx + 1).map(qty => (
+                            <option key={qty} value={qty}>{qty}</option>
+                          ))}
+                        </select>
+                        <button
+                          className="btn primary donate-item-btn"
+                          onClick={() => {
+                            const selectedQty = selectedQuantities[`${donatie._id}-${i}`] || 1;
+                            handleDonate(donatie._id, i, selectedQty);
+                            // Resetează selecția după donare
+                            setSelectedQuantities(prev => ({
+                              ...prev,
+                              [`${donatie._id}-${i}`]: ""
+                            }));
+                          }}
+                          disabled={loading[`${donatie._id}-${i}`] || !selectedQuantities[`${donatie._id}-${i}`]}
+                        >
+                          {loading[`${donatie._id}-${i}`] ? "Se procesează..." : "Donează"}
+                        </button>
+                      </div>
+                    ) : (
+                      <span className="donated-badge">✓ Complet donat</span>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           </div>
         ))

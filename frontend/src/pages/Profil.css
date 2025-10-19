@@ -234,11 +234,37 @@ body {
   display: inline-flex;
   align-items: center;
   background-color: #f8f9fa;
-  padding: 4px 8px;
-  border-radius: 4px;
+  padding: 8px 12px;
+  border-radius: 6px;
   margin: 4px;
   font-size: 0.9rem;
   color: #495057;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.produs-tag.fully-donated {
+  background-color: #e8f5e9;
+  border: 1px solid #4caf50;
+}
+
+.quantity-details {
+  font-size: 0.8rem;
+  color: #6c757d;
+}
+
+.donated-qty {
+  color: #28a745;
+  font-weight: 500;
+}
+
+.remaining-qty {
+  color: #dc3545;
+  font-weight: bold;
+}
+
+.remaining-qty.zero {
+  color: #6c757d;
 }
 
 .donation-countdown {
@@ -320,6 +346,28 @@ body {
   border-radius: 4px;
   font-size: 0.8rem;
   margin-left: 8px;
+}
+
+.donation-actions {
+  margin-top: 15px;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+.edit-button {
+  padding: 8px 16px;
+  background-color: #007bff;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  transition: background-color 0.2s;
+}
+
+.edit-button:hover {
+  background-color: #0056b3;
 }
 
 @media (max-width: 768px) {

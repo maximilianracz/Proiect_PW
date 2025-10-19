@@ -352,12 +352,30 @@ const Profil = () => {
                   <p><strong>Adresă:</strong> {donatie.adresa}</p>
                   <p><strong>Status:</strong> {donatie.status}</p>
                   <div className="produse">
-                    {donatie.produse.map((produs, index) => (
-                      <span key={index} className="produs-tag">
-                        {produs.tip} ({produs.marime}) x{produs.cantitate}
-                        {produs.donat && <span className="donated-badge">✓ Donat</span>}
-                      </span>
-                    ))}
+                    {donatie.produse.map((produs, index) => {
+                      // Asigură-te că cantitateDonata este setat corect
+                      let cantitateDonata = produs.cantitateDonata;
+                      if (cantitateDonata === undefined || cantitateDonata === null) {
+                        cantitateDonata = produs.donat ? produs.cantitate : 0;
+                      }
+                      
+                      const cantitateRamasa = produs.cantitate - cantitateDonata;
+                      const isFullyDonated = produs.donat;
+                      
+                      return (
+                        <span key={index} className={`produs-tag ${isFullyDonated ? 'fully-donated' : ''}`}>
+                          {produs.tip} ({produs.marime}) 
+                          <span className="quantity-details">
+                            Total: {produs.cantitate}
+                            {cantitateDonata > 0 && <span className="donated-qty"> | Donat: {cantitateDonata}</span>}
+                            <span className={`remaining-qty ${cantitateRamasa === 0 ? 'zero' : ''}`}>
+                              | Rămas: {cantitateRamasa}
+                            </span>
+                          </span>
+                          {isFullyDonated && <span className="donated-badge">✓ Complet donat</span>}
+                        </span>
+                      );
+                    })}
                   </div>
                   <div className="donation-countdown">
                     <p className="countdown-title">⏰ Timp rămas până la donație:</p>
@@ -365,6 +383,17 @@ const Profil = () => {
                       targetDate={donatie.dataDonatie} 
                       targetTime={donatie.oraDonatie} 
                     />
+                  </div>
+                  <div className="donation-actions">
+                    {donatie.status !== "inchis" && (
+                      <button 
+                        className="edit-button"
+                        onClick={() => navigate(`/editeaza-cerere/${donatie._id}`)}
+                        title="Editează cererea"
+                      >
+                        ✏️ Editează
+                      </button>
+                    )}
                   </div>
                 </div>
               ))}

@@ -112,11 +112,11 @@ router.post("/", async (req, res) => {
 });
 
 router.put("/:id/doneaza", async (req, res) => {
-  const { userId, produsIndex } = req.body;
+  const { userId, produsIndex, cantitateDonata = 1 } = req.body;
   const donatieId = req.params.id;
 
   try {
-    console.log("Donation request received:", { donatieId, userId, produsIndex });
+    console.log("Donation request received:", { donatieId, userId, produsIndex, cantitateDonata });
 
     if (!userId || produsIndex === undefined) {
       return res.status(400).json({ 
@@ -149,21 +149,49 @@ router.put("/:id/doneaza", async (req, res) => {
     }
 
     const produs = donatie.produse[produsIndex];
-    if (produs.donat) {
-      return res.status(400).json({ error: "Acest produs a fost deja donat." });
+    
+    // Asigură-te că cantitateDonata este setat corect
+    if (produs.cantitateDonata === undefined || produs.cantitateDonata === null) {
+      produs.cantitateDonata = produs.donat ? produs.cantitate : 0;
+    }
+    
+    const cantitateRamasa = produs.cantitate - produs.cantitateDonata;
+    
+    if (cantitateDonata > cantitateRamasa) {
+      return res.status(400).json({ 
+        error: `Nu puteți dona mai mult decât cantitatea rămasă (${cantitateRamasa}).` 
+      });
     }
 
-   
-    produs.donat = true;
-    produs.donatedBy = userId;
+    if (cantitateDonata <= 0) {
+      return res.status(400).json({ 
+        error: "Cantitatea donată trebuie să fie mai mare decât 0." 
+      });
+    }
+
+    // Actualizează cantitatea donată
+    produs.cantitateDonata += cantitateDonata;
     
-   
-    user.puncte += 10 * produs.cantitate;
+    // Adaugă înregistrarea donației
+    produs.donatii.push({
+      cantitate: cantitateDonata,
+      donatedBy: userId,
+      dataDonatie: new Date()
+    });
+
+    // Verifică dacă produsul este complet donat
+    if (produs.cantitateDonata >= produs.cantitate) {
+      produs.donat = true;
+      produs.donatedBy = userId; // Ultimul donator
+    }
+    
+    // Acordă puncte utilizatorului
+    user.puncte += 10 * cantitateDonata;
     await user.save();
 
-   
+    // Actualizează statusul cererii
     const allDonated = donatie.produse.every(p => p.donat);
-    const someDonated = donatie.produse.some(p => p.donat);
+    const someDonated = donatie.produse.some(p => p.cantitateDonata > 0);
     
     if (allDonated) {
       donatie.status = "inchis";
@@ -175,13 +203,17 @@ router.put("/:id/doneaza", async (req, res) => {
     console.log("Donation updated successfully:", {
       donatieId,
       produsIndex,
+      cantitateDonata,
+      cantitateRamasa: produs.cantitate - produs.cantitateDonata,
       newStatus: donatie.status
     });
 
     res.json({ 
-      message: "Produsul a fost donat cu succes.",
+      message: `${cantitateDonata} ${cantitateDonata === 1 ? 'produs' : 'produse'} donat${cantitateDonata === 1 ? '' : 'e'} cu succes.`,
       newPoints: user.puncte,
-      donationStatus: donatie.status
+      donationStatus: donatie.status,
+      cantitateRamasa: produs.cantitate - produs.cantitateDonata,
+      produsCompletDonat: produs.donat
     });
   } catch (err) {
     console.error("Error processing donation:", err);
@@ -249,6 +281,100 @@ router.get("/profil/:userId", async (req, res) => {
   }
 });
 
+
+router.put("/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { nume, adresa, produse, dataDonatie, oraDonatie, userId } = req.body;
+    
+    console.log("Received update request for donation:", id);
+    console.log("Request body:", req.body);
+    
+    if (!nume || !adresa || !dataDonatie || !oraDonatie || !userId) {
+      console.error("Missing required fields:", { nume, adresa, dataDonatie, oraDonatie, userId });
+      return res.status(400).json({ 
+        error: "Lipsesc câmpuri obligatorii",
+        details: { nume: !nume, adresa: !adresa, dataDonatie: !dataDonatie, oraDonatie: !oraDonatie, userId: !userId }
+      });
+    }
+
+    if (!Array.isArray(produse) || produse.length === 0) {
+      console.error("No products provided or invalid format");
+      return res.status(400).json({ 
+        error: "Trebuie să adăugați cel puțin un produs"
+      });
+    }
+
+    for (const produs of produse) {
+      if (!produs.tip || !produs.marime || !produs.cantitate) {
+        return res.status(400).json({
+          error: "Toate câmpurile produselor sunt obligatorii",
+          details: { produs }
+        });
+      }
+    }
+
+    const donatie = await Donation.findById(id);
+    if (!donatie) {
+      return res.status(404).json({ error: "Cererea de donație nu a fost găsită." });
+    }
+
+    // Verifică dacă utilizatorul este proprietarul cererii
+    if (donatie.userId.toString() !== userId) {
+      return res.status(403).json({ error: "Nu aveți permisiunea de a edita această cerere." });
+    }
+
+    // Verifică dacă cererea poate fi editată (nu este închisă complet)
+    if (donatie.status === "inchis") {
+      return res.status(400).json({ 
+        error: "Nu puteți edita o cerere care este complet închisă." 
+      });
+    }
+
+    // Actualizează cererea
+    donatie.nume = nume.trim();
+    donatie.adresa = adresa.trim();
+    donatie.dataDonatie = dataDonatie;
+    donatie.oraDonatie = oraDonatie;
+    
+    // Actualizează produsele, păstrând statusul celor donate
+    const existingProducts = donatie.produse;
+    donatie.produse = produse.map((newProdus, index) => {
+      // Dacă există un produs la acest index și este donat, păstrează statusul
+      if (existingProducts[index] && existingProducts[index].donat) {
+        return {
+          tip: newProdus.tip.trim(),
+          marime: newProdus.marime.trim(),
+          cantitate: Number(newProdus.cantitate),
+          donat: true,
+          donatedBy: existingProducts[index].donatedBy
+        };
+      }
+      // Altfel, creează un produs nou
+      return {
+        tip: newProdus.tip.trim(),
+        marime: newProdus.marime.trim(),
+        cantitate: Number(newProdus.cantitate),
+        donat: false,
+        donatedBy: null
+      };
+    });
+
+    await donatie.save();
+    console.log("Donation updated successfully:", donatie._id);
+    
+    res.json({ 
+      message: "Cererea a fost actualizată cu succes.",
+      donation: donatie
+    });
+  } catch (err) {
+    console.error("Eroare la actualizarea cererii:", err);
+    res.status(500).json({ 
+      error: "Eroare la actualizarea cererii",
+      details: err.message
+    });
+  }
+});
 
 router.get("/:donationId/produs/:produsIndex/imagine", async (req, res) => {
   try {

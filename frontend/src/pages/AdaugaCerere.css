@@ -150,6 +150,42 @@ input[type="number"]:focus {
   background-color: #e0e0e0;
 }
 
+.btn.remove-btn {
+  background-color: #dc3545;
+  color: white;
+  padding: 0.5rem 1rem;
+  font-size: 0.9rem;
+  margin-top: 0.5rem;
+}
+
+.btn.remove-btn:hover {
+  background-color: #c82333;
+}
+
+.donated-product {
+  background-color: #f8f9fa;
+  border: 2px solid #28a745;
+  opacity: 0.8;
+}
+
+.donated-indicator {
+  background-color: #d4edda;
+  color: #155724;
+  padding: 8px 12px;
+  border-radius: 4px;
+  margin-bottom: 10px;
+  font-size: 0.9rem;
+  font-weight: bold;
+  text-align: center;
+}
+
+.donated-product input:disabled,
+.donated-product .file-input:disabled {
+  background-color: #e9ecef;
+  color: #6c757d;
+  cursor: not-allowed;
+}
+
 .back-btn {
   display: block;
   margin: 2rem auto 0;
